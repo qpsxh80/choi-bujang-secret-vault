@@ -29,9 +29,9 @@
 </head>
 <body>
   <main>
-    <div class="eyebrow">BYTE BACK · 3단계 인증 보호</div>
+    <div class="eyebrow">BYTE BACK · 5단계 서버 단일 진입점</div>
     <h1>내 자료실</h1>
-    <p>Supabase Auth로 로그인한 사용자만 서버 API를 통해 가상 메모를 조회·추가·수정·삭제할 수 있습니다.</p>
+    <p>모든 로그인과 가상 메모 요청이 Vercel 서버 함수를 통해서만 처리되며, 브라우저에는 저장소 공개 키를 두지 않습니다.</p>
 
     <section id="auth-section" class="card">
       <h2>로그인</h2>
@@ -75,13 +75,6 @@
   </main>
 
   <script type="module">
-    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-
-    const SUPABASE_URL = 'https://ymyjgwtojtncgvisauvx.supabase.co';
-    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable__mX9S6fX7Giwhg1n_dTL_A_ERtA3v7c';
-
-    const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-
     const authSection = document.querySelector('#auth-section');
     const appSection = document.querySelector('#app-section');
     const authMessage = document.querySelector('#auth-message');
@@ -89,12 +82,12 @@
     const userLabel = document.querySelector('#user-label');
     const notesList = document.querySelector('#notes');
 
-    let currentSession = null;
+    let accessToken = null;
+    let currentUser = null;
 
     async function apiFetch(path, options = {}) {
-      const token = currentSession?.access_token;
       const headers = { ...(options.headers ?? {}) };
-      if (token) headers.Authorization = `Bearer ${token}`;
+      if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
       if (options.body && !headers['Content-Type']) {
         headers['Content-Type'] = 'application/json';
       }
@@ -166,12 +159,11 @@
       }
     }
 
-    function renderSession(session) {
-      currentSession = session;
-      if (session?.user) {
+    function renderSession() {
+      if (accessToken && currentUser) {
         authSection.classList.add('hidden');
         appSection.classList.remove('hidden');
-        userLabel.textContent = session.user.email ?? session.user.id;
+        userLabel.textContent = currentUser.email ?? currentUser.id ?? '';
         authMessage.textContent = '';
         loadNotes();
       } else {
@@ -187,18 +179,24 @@
       authMessage.textContent = '로그인 중...';
       const email = document.querySelector('#email').value.trim();
       const password = document.querySelector('#password').value;
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) {
+      try {
+        const data = await apiFetch('/api/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({ email, password }),
+        });
+        accessToken = data.access_token;
+        currentUser = data.user;
+        renderSession();
+      } catch (err) {
         authMessage.className = 'status error';
-        authMessage.textContent = `로그인 실패: ${error.message}`;
-        return;
+        authMessage.textContent = `로그인 실패: ${err.message}`;
       }
-      renderSession(data.session);
     });
 
-    document.querySelector('#logout-btn').addEventListener('click', async () => {
-      await supabase.auth.signOut();
-      renderSession(null);
+    document.querySelector('#logout-btn').addEventListener('click', () => {
+      accessToken = null;
+      currentUser = null;
+      renderSession();
     });
 
     document.querySelector('#create-form').addEventListener('submit', async (e) => {
@@ -219,11 +217,7 @@
       }
     });
 
-    const { data: initial } = await supabase.auth.getSession();
-    renderSession(initial.session);
-    supabase.auth.onAuthStateChange((_event, session) => {
-      renderSession(session);
-    });
+    renderSession();
   </script>
 </body>
 </html>
