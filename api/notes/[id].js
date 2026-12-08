@@ -35,7 +35,7 @@ export default async function handler(request, response) {
   if (request.method === 'GET') {
     const { data, error } = await supabase
       .from('notes')
-      .select('id, title, body')
+      .select('id, owner_id, title, body')
       .eq('id', id)
       .maybeSingle();
 
@@ -44,6 +44,9 @@ export default async function handler(request, response) {
     }
     if (!data) {
       return response.status(404).json({ error: 'NOT_FOUND' });
+    }
+    if (data.owner_id !== verified.userId) {
+      return response.status(403).json({ error: 'FORBIDDEN', message: '본인 소유 메모만 조회할 수 있습니다.' });
     }
     return response.status(200).json({
       id: data.id,
@@ -60,6 +63,10 @@ export default async function handler(request, response) {
       return response.status(400).json({ error: 'INVALID_JSON' });
     }
 
+    if (payload?.owner_id !== undefined && payload.owner_id !== verified.userId) {
+      return response.status(403).json({ error: 'FORBIDDEN', message: '메모 소유자는 변경할 수 없습니다.' });
+    }
+
     const title = typeof payload?.title === 'string' ? payload.title.trim() : '';
     const bodyText = typeof payload?.body === 'string'
       ? payload.body
@@ -69,10 +76,27 @@ export default async function handler(request, response) {
       return response.status(400).json({ error: 'TITLE_REQUIRED' });
     }
 
+    const { data: existing, error: fetchError } = await supabase
+      .from('notes')
+      .select('id, owner_id')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (fetchError) {
+      return response.status(502).json({ error: 'DATABASE_QUERY_FAILED' });
+    }
+    if (!existing) {
+      return response.status(404).json({ error: 'NOT_FOUND' });
+    }
+    if (existing.owner_id !== verified.userId) {
+      return response.status(403).json({ error: 'FORBIDDEN', message: '본인 소유 메모만 수정할 수 있습니다.' });
+    }
+
     const { data, error } = await supabase
       .from('notes')
       .update({ title, body: bodyText })
       .eq('id', id)
+      .eq('owner_id', verified.userId)
       .select('id, title, body')
       .maybeSingle();
 
@@ -90,10 +114,27 @@ export default async function handler(request, response) {
   }
 
   if (request.method === 'DELETE') {
+    const { data: existing, error: fetchError } = await supabase
+      .from('notes')
+      .select('id, owner_id')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (fetchError) {
+      return response.status(502).json({ error: 'DATABASE_QUERY_FAILED' });
+    }
+    if (!existing) {
+      return response.status(404).json({ error: 'NOT_FOUND' });
+    }
+    if (existing.owner_id !== verified.userId) {
+      return response.status(403).json({ error: 'FORBIDDEN', message: '본인 소유 메모만 삭제할 수 있습니다.' });
+    }
+
     const { data, error } = await supabase
       .from('notes')
       .delete()
       .eq('id', id)
+      .eq('owner_id', verified.userId)
       .select('id')
       .maybeSingle();
 
