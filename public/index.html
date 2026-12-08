@@ -10,43 +10,220 @@
     main { max-width: 760px; margin: 0 auto; padding: 44px 22px 64px; }
     .eyebrow { color: #8ad8df; font-size: 14px; font-weight: 700; letter-spacing: .08em; }
     h1 { margin: 16px 0; font-size: clamp(30px, 7vw, 48px); line-height: 1.2; }
-    p { font-size: 17px; line-height: 1.7; color: #bfd0e5; }
-    .notice { margin: 26px 0; padding: 18px; border: 1px solid #d09b4a; border-radius: 14px; color: #fff0d1; background: #5a411a44; }
+    p { font-size: 16px; line-height: 1.6; color: #bfd0e5; }
+    .card { margin: 20px 0; padding: 20px; border: 1px solid #3c536d; border-radius: 14px; background: #162436; }
+    .status { margin-top: 10px; font-size: 14px; color: #ffd480; }
+    .error { color: #ff9ba9; }
+    label { display: block; margin-top: 12px; font-size: 14px; color: #bfd0e5; }
+    input, textarea { width: 100%; box-sizing: border-box; margin-top: 6px; padding: 10px 12px; border-radius: 10px; border: 1px solid #4d647d; background: #0d1724; color: #ecf4ff; font: inherit; }
+    button { margin-top: 12px; margin-right: 8px; padding: 10px 16px; border-radius: 10px; border: 1px solid #5985b2; background: #1f456e; color: #ecf4ff; font: inherit; font-weight: 600; cursor: pointer; }
+    button.secondary { background: #263649; border-color: #51667c; }
+    button.danger { background: #642632; border-color: #b45366; }
     ul { list-style: none; display: grid; gap: 12px; padding: 0; }
     li { border: 1px solid #51667c; border-radius: 14px; padding: 17px 19px; background: #1a2a3d; }
     strong { display: block; font-size: 18px; margin-bottom: 5px; }
-    li span { color: #bfd0e5; }
+    li span { display: block; color: #bfd0e5; white-space: pre-wrap; }
+    .hidden { display: none; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
   </style>
 </head>
 <body>
   <main>
-    <div class="eyebrow">BYTE BACK · 2단계 자료 분리</div>
+    <div class="eyebrow">BYTE BACK · 3단계 인증 보호</div>
     <h1>내 자료실</h1>
-    <p>가상 메모를 정적 파일에서 분리해 서버 API와 학습용 데이터베이스로 옮겼습니다.</p>
-    <div class="notice">정적 /data.json에서는 메모를 제거했지만, 3단계 인증을 붙이기 전까지 /api/notes 주소는 아직 누구나 호출할 수 있습니다.</div>
-    <ul id="notes" aria-live="polite"><li>서버 API에서 가상 자료를 불러오는 중입니다.</li></ul>
+    <p>Supabase Auth로 로그인한 사용자만 서버 API를 통해 가상 메모를 조회·추가·수정·삭제할 수 있습니다.</p>
+
+    <section id="auth-section" class="card">
+      <h2>로그인</h2>
+      <form id="login-form">
+        <label>이메일
+          <input id="email" type="email" required autocomplete="email" placeholder="user@example.com">
+        </label>
+        <label>비밀번호
+          <input id="password" type="password" required autocomplete="current-password">
+        </label>
+        <button type="submit">로그인</button>
+      </form>
+      <div id="auth-message" class="status" aria-live="polite"></div>
+    </section>
+
+    <section id="app-section" class="hidden">
+      <div class="card row">
+        <div>
+          <strong>로그인 상태</strong>
+          <span id="user-label"></span>
+        </div>
+        <button id="logout-btn" type="button" class="secondary">로그아웃</button>
+      </div>
+
+      <section class="card">
+        <h2>가상 메모 추가</h2>
+        <form id="create-form">
+          <label>제목
+            <input id="note-title" type="text" required placeholder="가상 메모 제목">
+          </label>
+          <label>내용
+            <textarea id="note-body" rows="3" placeholder="실습용 가상 내용"></textarea>
+          </label>
+          <button type="submit">메모 저장</button>
+        </form>
+        <div id="app-message" class="status" aria-live="polite"></div>
+      </section>
+
+      <ul id="notes" aria-live="polite"></ul>
+    </section>
   </main>
+
   <script type="module">
-    const list = document.querySelector('#notes');
-    try {
-      const response = await fetch('/api/notes', { cache: 'no-store' });
-      if (!response.ok) throw new Error('서버 API에서 자료를 읽을 수 없습니다.');
-      const data = await response.json();
-      if (!Array.isArray(data.notes)) throw new Error('자료 형식이 맞지 않습니다.');
-      list.replaceChildren(...data.notes.map(note => {
-        const item = document.createElement('li');
-        const title = document.createElement('strong');
-        const content = document.createElement('span');
-        title.textContent = note.title;
-        content.textContent = note.body ?? note.content ?? '';
-        item.append(title, content);
-        return item;
-      }));
-    } catch (error) {
-      const item = document.createElement('li');
-      item.textContent = error.message;
-      list.replaceChildren(item);
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+    const SUPABASE_URL = 'https://ymyjgwtojtncgvisauvx.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable__mX9S6fX7Giwhg1n_dTL_A_ERtA3v7c';
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    const authSection = document.querySelector('#auth-section');
+    const appSection = document.querySelector('#app-section');
+    const authMessage = document.querySelector('#auth-message');
+    const appMessage = document.querySelector('#app-message');
+    const userLabel = document.querySelector('#user-label');
+    const notesList = document.querySelector('#notes');
+
+    let currentSession = null;
+
+    async function apiFetch(path, options = {}) {
+      const token = currentSession?.access_token;
+      const headers = { ...(options.headers ?? {}) };
+      if (token) headers.Authorization = `Bearer ${token}`;
+      if (options.body && !headers['Content-Type']) {
+        headers['Content-Type'] = 'application/json';
+      }
+      const res = await fetch(path, { ...options, headers, cache: 'no-store' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || `요청 실패 (HTTP ${res.status})`);
+      return data;
     }
+
+    async function loadNotes() {
+      notesList.innerHTML = '<li>메모를 불러오는 중입니다.</li>';
+      try {
+        const data = await apiFetch('/api/notes');
+        const notes = Array.isArray(data.notes) ? data.notes : [];
+        if (!notes.length) {
+          notesList.innerHTML = '<li>등록된 가상 메모가 없습니다.</li>';
+          return;
+        }
+        notesList.replaceChildren(...notes.map((note) => {
+          const li = document.createElement('li');
+          const strong = document.createElement('strong');
+          const span = document.createElement('span');
+          strong.textContent = note.title;
+          span.textContent = note.body ?? '';
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'secondary';
+          editBtn.textContent = '수정';
+          editBtn.addEventListener('click', async () => {
+            const nextTitle = prompt('새 제목', note.title);
+            if (nextTitle === null) return;
+            const nextBody = prompt('새 내용', note.body ?? '');
+            if (nextBody === null) return;
+            try {
+              await apiFetch(`/api/notes/${note.id}`, {
+                method: 'PUT',
+                body: JSON.stringify({ title: nextTitle, body: nextBody }),
+              });
+              appMessage.textContent = '메모를 수정했습니다.';
+              await loadNotes();
+            } catch (err) {
+              appMessage.textContent = err.message;
+            }
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'danger';
+          delBtn.textContent = '삭제';
+          delBtn.addEventListener('click', async () => {
+            try {
+              await apiFetch(`/api/notes/${note.id}`, { method: 'DELETE' });
+              appMessage.textContent = '메모를 삭제했습니다.';
+              await loadNotes();
+            } catch (err) {
+              appMessage.textContent = err.message;
+            }
+          });
+
+          li.append(strong, span, editBtn, delBtn);
+          return li;
+        }));
+      } catch (err) {
+        notesList.innerHTML = '';
+        const li = document.createElement('li');
+        li.textContent = err.message;
+        notesList.append(li);
+      }
+    }
+
+    function renderSession(session) {
+      currentSession = session;
+      if (session?.user) {
+        authSection.classList.add('hidden');
+        appSection.classList.remove('hidden');
+        userLabel.textContent = session.user.email ?? session.user.id;
+        authMessage.textContent = '';
+        loadNotes();
+      } else {
+        authSection.classList.remove('hidden');
+        appSection.classList.add('hidden');
+        notesList.innerHTML = '';
+      }
+    }
+
+    document.querySelector('#login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      authMessage.className = 'status';
+      authMessage.textContent = '로그인 중...';
+      const email = document.querySelector('#email').value.trim();
+      const password = document.querySelector('#password').value;
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        authMessage.className = 'status error';
+        authMessage.textContent = `로그인 실패: ${error.message}`;
+        return;
+      }
+      renderSession(data.session);
+    });
+
+    document.querySelector('#logout-btn').addEventListener('click', async () => {
+      await supabase.auth.signOut();
+      renderSession(null);
+    });
+
+    document.querySelector('#create-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const titleInput = document.querySelector('#note-title');
+      const bodyInput = document.querySelector('#note-body');
+      try {
+        await apiFetch('/api/notes', {
+          method: 'POST',
+          body: JSON.stringify({ title: titleInput.value.trim(), body: bodyInput.value }),
+        });
+        titleInput.value = '';
+        bodyInput.value = '';
+        appMessage.textContent = '새 가상 메모를 추가했습니다.';
+        await loadNotes();
+      } catch (err) {
+        appMessage.textContent = err.message;
+      }
+    });
+
+    const { data: initial } = await supabase.auth.getSession();
+    renderSession(initial.session);
+    supabase.auth.onAuthStateChange((_event, session) => {
+      renderSession(session);
+    });
   </script>
 </body>
 </html>

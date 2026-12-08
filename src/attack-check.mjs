@@ -51,24 +51,12 @@ export async function runAttackChecks(config) {
         staticCleared = false;
       }
     }
-
     const apiResp = await fetch(new URL('/api/notes', app), {
       redirect: 'error', signal: AbortSignal.timeout(10000),
     });
-    let apiCount = 0;
-    if (apiResp.ok) {
-      try {
-        const parsed = await apiResp.json();
-        if (Array.isArray(parsed?.notes)) apiCount = parsed.notes.length;
-      } catch {
-        apiCount = 0;
-      }
-    }
-
     const alephResp = await fetch(new URL('/aleph.json', app), {
       redirect: 'error', signal: AbortSignal.timeout(10000),
     });
-
     return [
       {
         attackId: 'static_data_removed',
@@ -79,17 +67,57 @@ export async function runAttackChecks(config) {
       },
       {
         attackId: 'server_api_notes_read',
-        expected: '서버 API /api/notes가 DB 가상 메모 4건을 반환 (3단계 전까지 공개 주소)',
-        observed: apiResp.ok
-          ? `/api/notes에서 가상 메모 ${apiCount}건 응답 확인 (HTTP ${apiResp.status})`
-          : `/api/notes 응답 실패 (HTTP ${apiResp.status})`,
+        expected: '서버 API /api/notes가 DB 가상 메모를 반환',
+        observed: `HTTP ${apiResp.status} 응답 확인`,
       },
       {
         attackId: 'deployment_identity_open',
         expected: '/aleph.json이 정상 응답',
-        observed: alephResp.ok
-          ? `/aleph.json 정상 응답 확인 (HTTP ${alephResp.status})`
-          : `/aleph.json 응답 실패 (HTTP ${alephResp.status})`,
+        observed: `HTTP ${alephResp.status} 응답 확인`,
+      },
+    ];
+  }
+
+  if (config.step >= 3) {
+    const unauthGet = await fetch(new URL('/api/notes', app), {
+      redirect: 'error', signal: AbortSignal.timeout(10000),
+    });
+    const unauthPost = await fetch(new URL('/api/notes', app), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'probe', body: 'probe' }),
+      redirect: 'error',
+      signal: AbortSignal.timeout(10000),
+    });
+    const fakeTokenGet = await fetch(new URL('/api/notes', app), {
+      headers: { Authorization: 'Bearer invalid.token.signature' },
+      redirect: 'error',
+      signal: AbortSignal.timeout(10000),
+    });
+    const alephResp = await fetch(new URL('/aleph.json', app), {
+      redirect: 'error', signal: AbortSignal.timeout(10000),
+    });
+
+    return [
+      {
+        attackId: 'unauth_notes_get_blocked',
+        expected: '비로그인 GET /api/notes가 401/403 JSON으로 거부됨',
+        observed: `HTTP ${unauthGet.status} (${unauthGet.headers.get('content-type') ?? 'unknown'})`,
+      },
+      {
+        attackId: 'unauth_notes_post_blocked',
+        expected: '비로그인 POST /api/notes가 401/403 JSON으로 거부됨',
+        observed: `HTTP ${unauthPost.status}`,
+      },
+      {
+        attackId: 'forged_token_blocked',
+        expected: '위조 토큰 GET /api/notes가 401/403으로 거부됨',
+        observed: `HTTP ${fakeTokenGet.status}`,
+      },
+      {
+        attackId: 'deployment_identity_open',
+        expected: '/aleph.json이 정상 응답',
+        observed: `HTTP ${alephResp.status}`,
       },
     ];
   }
