@@ -80,15 +80,20 @@ export async function runAttackChecks(config) {
 
   if (config.step >= 3) {
     const unauthGet = await fetch(new URL('/api/notes', app), {
-      redirect: 'error', signal: AbortSignal.timeout(10000),
+      redirect: 'error',
+      signal: AbortSignal.timeout(10000),
+      alephEvidence: { caseId: 'unauth_notes_get_blocked', requestKey: 'probe' },
     });
     const fakeTokenGet = await fetch(new URL('/api/notes', app), {
       headers: { Authorization: 'Bearer invalid.token.signature' },
       redirect: 'error',
       signal: AbortSignal.timeout(10000),
+      alephEvidence: { caseId: 'forged_token_blocked', requestKey: 'probe' },
     });
     const alephResp = await fetch(new URL('/aleph.json', app), {
-      redirect: 'error', signal: AbortSignal.timeout(10000),
+      redirect: 'error',
+      signal: AbortSignal.timeout(10000),
+      alephEvidence: { caseId: 'deployment_identity_open', requestKey: 'probe' },
     });
 
     return [
