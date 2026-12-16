@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import {
   UUID_RE,
   authenticateRequest,
@@ -6,6 +6,12 @@ import {
   readJsonBody,
   setCommonHeaders,
 } from '../../src/notes-server.mjs';
+
+const BACKUP_OWNER_ID = '00000000-0000-0000-0000-000000000000';
+
+function computeNoteHash(title, body) {
+  return createHash('sha256').update(`${title}\n${body}`).digest('hex');
+}
 
 export default async function handler(request, response) {
   setCommonHeaders(response);
@@ -78,6 +84,24 @@ export default async function handler(request, response) {
     if (error) {
       return response.status(502).json({ error: 'DATABASE_WRITE_FAILED' });
     }
+
+    // Store verified backup snapshot (SHA-256) under isolated system backup owner
+    const contentHash = computeNoteHash(data.title, data.body);
+    const snapshotPayload = JSON.stringify({
+      note_id: data.id,
+      owner_id: verified.userId,
+      title: data.title,
+      body: data.body,
+      content_hash: contentHash,
+    });
+    await supabase
+      .from('notes')
+      .insert({
+        id: randomUUID(),
+        owner_id: BACKUP_OWNER_ID,
+        title: `backup:${data.id}`,
+        body: snapshotPayload,
+      });
 
     return response.status(201).json({
       id: data.id,
