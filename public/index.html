@@ -3,7 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>BYTE BACK | 내 자료실</title>
+  <meta name="theme-color" content="#101a28">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <title>BYTE BACK | 나만의 접속 앱</title>
   <style>
     :root { color-scheme: dark; font-family: system-ui, sans-serif; }
     body { margin: 0; min-height: 100vh; background: #101a28; color: #ecf4ff; }
@@ -12,6 +14,10 @@
     h1 { margin: 16px 0; font-size: clamp(30px, 7vw, 48px); line-height: 1.2; }
     p { font-size: 16px; line-height: 1.6; color: #bfd0e5; }
     .card { margin: 20px 0; padding: 20px; border: 1px solid #3c536d; border-radius: 14px; background: #162436; }
+    .notice { margin: 16px 0; padding: 14px 16px; border: 1px solid #5985b2; border-radius: 12px; background: #18304a; color: #d8ebff; font-size: 14px; }
+    .offline { border-color: #d07384; background: #592530; color: #ffe3e8; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; background: #2c4159; color: #ffd480; }
+    .badge.ok { background: #1c4c3a; color: #9cf5c9; }
     .status { margin-top: 10px; font-size: 14px; color: #ffd480; }
     .error { color: #ff9ba9; }
     label { display: block; margin-top: 12px; font-size: 14px; color: #bfd0e5; }
@@ -29,9 +35,17 @@
 </head>
 <body>
   <main>
-    <div class="eyebrow">BYTE BACK · 5단계 서버 단일 진입점</div>
-    <h1>내 자료실</h1>
-    <p>모든 로그인과 가상 메모 요청이 Vercel 서버 함수를 통해서만 처리되며, 브라우저에는 저장소 공개 키를 두지 않습니다.</p>
+    <div class="eyebrow">BYTE BACK · 11단계 나만의 접속 앱</div>
+    <h1>내 자료실 접속 앱</h1>
+    <p>설치형 웹앱(manifest) 화면입니다. 앱을 설치했다는 표시만으로 기기 확인이 끝나지 않으며, 서버와 판정기가 승인한 기기에서만 보호 자료가 열립니다.</p>
+
+    <div id="offline-banner" class="notice offline hidden" role="status">
+      현재 오프라인 상태입니다. 네트워크가 복구되어야 서버 기기 승인 확인과 자료실 요청을 처리할 수 있습니다.
+    </div>
+
+    <div class="notice">
+      보안 원칙: 기기 개인키와 인증 토큰은 브라우저 저장소에 저장하지 않으며, 승인 버튼 클릭만으로 권한이 부여되지 않습니다.
+    </div>
 
     <section id="auth-section" class="card">
       <h2>로그인</h2>
@@ -47,13 +61,26 @@
       <div id="auth-message" class="status" aria-live="polite"></div>
     </section>
 
+    <section id="device-section" class="card hidden">
+      <div class="row">
+        <div>
+          <strong>기기 승인 상태</strong>
+          <span id="device-badge" class="badge">승인 전 (미확인)</span>
+        </div>
+        <div>
+          <button id="approve-btn" type="button">서버에 기기 승인 요청</button>
+          <button id="logout-btn" type="button" class="secondary">로그아웃</button>
+        </div>
+      </div>
+      <p id="device-message" class="status" aria-live="polite">서버가 이 기기를 등록 기기로 확인하기 전에는 보호 자료를 표시하지 않습니다.</p>
+    </section>
+
     <section id="app-section" class="hidden">
       <div class="card row">
         <div>
-          <strong>로그인 상태</strong>
+          <strong>로그인 사용자</strong>
           <span id="user-label"></span>
         </div>
-        <button id="logout-btn" type="button" class="secondary">로그아웃</button>
       </div>
 
       <section class="card">
@@ -75,15 +102,28 @@
   </main>
 
   <script type="module">
+    const offlineBanner = document.querySelector('#offline-banner');
     const authSection = document.querySelector('#auth-section');
+    const deviceSection = document.querySelector('#device-section');
     const appSection = document.querySelector('#app-section');
     const authMessage = document.querySelector('#auth-message');
+    const deviceBadge = document.querySelector('#device-badge');
+    const deviceMessage = document.querySelector('#device-message');
     const appMessage = document.querySelector('#app-message');
     const userLabel = document.querySelector('#user-label');
     const notesList = document.querySelector('#notes');
 
+    // Memory-only state: no tokens or device keys are ever persisted in browser storage.
     let accessToken = null;
     let currentUser = null;
+    let deviceApproved = false;
+
+    function updateNetworkBanner() {
+      offlineBanner.classList.toggle('hidden', navigator.onLine);
+    }
+    window.addEventListener('online', updateNetworkBanner);
+    window.addEventListener('offline', updateNetworkBanner);
+    updateNetworkBanner();
 
     async function apiFetch(path, options = {}) {
       const headers = { ...(options.headers ?? {}) };
@@ -98,6 +138,10 @@
     }
 
     async function loadNotes() {
+      if (!deviceApproved) {
+        notesList.innerHTML = '';
+        return;
+      }
       notesList.innerHTML = '<li>메모를 불러오는 중입니다.</li>';
       try {
         const data = await apiFetch('/api/notes');
@@ -159,16 +203,23 @@
       }
     }
 
-    function renderSession() {
-      if (accessToken && currentUser) {
-        authSection.classList.add('hidden');
-        appSection.classList.remove('hidden');
-        userLabel.textContent = currentUser.email ?? currentUser.id ?? '';
-        authMessage.textContent = '';
+    function renderState() {
+      const loggedIn = Boolean(accessToken && currentUser);
+      authSection.classList.toggle('hidden', loggedIn);
+      deviceSection.classList.toggle('hidden', !loggedIn);
+      appSection.classList.toggle('hidden', !(loggedIn && deviceApproved));
+      if (!loggedIn) {
+        notesList.innerHTML = '';
+        return;
+      }
+      userLabel.textContent = currentUser.email ?? currentUser.id ?? '';
+      if (deviceApproved) {
+        deviceBadge.textContent = '서버 승인 완료';
+        deviceBadge.className = 'badge ok';
         loadNotes();
       } else {
-        authSection.classList.remove('hidden');
-        appSection.classList.add('hidden');
+        deviceBadge.textContent = '승인 전 (미확인)';
+        deviceBadge.className = 'badge';
         notesList.innerHTML = '';
       }
     }
@@ -186,21 +237,42 @@
         });
         accessToken = data.access_token;
         currentUser = data.user;
-        renderSession();
+        deviceApproved = false;
+        authMessage.textContent = '';
+        const statusData = await apiFetch('/api/device/status', { method: 'GET' });
+        deviceApproved = statusData.approved === true;
+        deviceMessage.textContent = statusData.message || '서버 기기 승인 상태를 확인했습니다.';
+        renderState();
       } catch (err) {
         authMessage.className = 'status error';
         authMessage.textContent = `로그인 실패: ${err.message}`;
       }
     });
 
+    document.querySelector('#approve-btn').addEventListener('click', async () => {
+      deviceMessage.textContent = '서버와 판정기에 기기 승인을 확인하는 중...';
+      try {
+        const statusData = await apiFetch('/api/device/status', { method: 'POST' });
+        deviceApproved = statusData.approved === true;
+        deviceMessage.textContent = `${statusData.message} (${statusData.reasonCode})`;
+        renderState();
+      } catch (err) {
+        deviceApproved = false;
+        deviceMessage.textContent = `승인 확인 실패: ${err.message}`;
+        renderState();
+      }
+    });
+
     document.querySelector('#logout-btn').addEventListener('click', () => {
       accessToken = null;
       currentUser = null;
-      renderSession();
+      deviceApproved = false;
+      renderState();
     });
 
     document.querySelector('#create-form').addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (!deviceApproved) return;
       const titleInput = document.querySelector('#note-title');
       const bodyInput = document.querySelector('#note-body');
       try {
@@ -217,7 +289,7 @@
       }
     });
 
-    renderSession();
+    renderState();
   </script>
 </body>
 </html>
