@@ -1,18 +1,17 @@
 # BYTE BACK 방어전 — 내 자료실
 
-## 현재 단계: 8단계 (자료마다 갈 수 있는 구역을 나눕니다)
+## 현재 단계: 9단계 (도플갱어를 찾고 권한을 거둡니다)
 
 ### 현재 작동하는 기능
-- 학생 메모(`zone:student-notes`)와 반 공지(`zone:class-notices`)를 서로 다른 자원 ID와 경로로 분리했습니다.
-- `src/decider.mjs`에 `zone_route_access` 규칙을 추가했습니다:
-  - 메모: 단건 ID 경로(`GET/PUT/DELETE /(api/)?notes/:id`)만 허용하고 ID 없는 전체 목록 경로와 `export` 같은 예약 기능 경로는 거부합니다.
-  - 반 공지: 읽기(`GET`)만 허용하고 모든 쓰기(`POST/PUT/PATCH/DELETE`)는 거부합니다.
-  - 강사 자료 및 알 수 없는 경로: 모두 거부합니다.
-- `api/notices/index.js`와 `api/notices/[id].js`에서 클라이언트 `role`을 신뢰하지 않고 쓰기 요청을 `403 FORBIDDEN`으로 차단하며, `api/notes/[id].js`에서 소유자 비교를 유지합니다.
-- `aleph.config.json`의 `step`을 `8`로 올리고 `allowedRoutes`에 판정기가 허용하는 경로만 기록했습니다.
+- 1~8단계의 자료실 보호, 토큰·소유자 검증, DB 직접 권한 회수, 판정기 규칙(`device_registered`, `zone_route_access`, `step_up_required`)을 유지합니다.
+- `src/detect.mjs`에 `docs/DETECT_EVENTS.md` 계약에 맞춘 `burst_read` 탐지 규칙을 구현했습니다:
+  - 사건에서 `at`, `method`, `identity.sub` 세 값만 읽습니다.
+  - 같은 `identity.sub`의 `GET` 요청이 어느 10분 구간에서든 120건을 초과(121건 이상)할 때만 `{ action: 'propose_revocation', reasonCode: 'burst_read', subject }`를 반환합니다.
+  - 120건 이하, 10분 밖으로 분산된 조회, 서로 다른 사용자의 합산은 `{ action: 'observe' }`를 반환합니다.
+- `aleph.config.json`의 `step`을 `9`로 갱신했습니다.
 
 ### 다시 실행하는 방법
+- 탐지 연습: `npm run detect:test` (로컬 가상 사건 연습이며 운영 엔진의 실제 회수와는 별개)
 - 판정기 연습: `npm run decider:test`
-- 이상 접속 연습: `npm run fixture:7`
 - 단위 테스트: `npm run test:r5`
 - 제출 묶음 생성: `npm run bundle`
