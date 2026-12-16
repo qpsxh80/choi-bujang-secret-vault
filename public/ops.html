@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101a28">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <title>BYTE BACK | 탈환 작전실</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+    body { margin: 0; min-height: 100vh; background: #101a28; color: #ecf4ff; }
+    main { max-width: 960px; margin: 0 auto; padding: 36px 20px 64px; }
+    .eyebrow { color: #8ad8df; font-size: 14px; font-weight: 700; letter-spacing: .08em; }
+    h1 { margin: 12px 0 8px; font-size: clamp(28px, 6vw, 42px); }
+    p { color: #bfd0e5; line-height: 1.6; }
+    a { color: #8ad8df; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin: 20px 0; }
+    .card { border: 1px solid #3c536d; border-radius: 14px; padding: 16px; background: #162436; }
+    .card h2 { margin: 0 0 8px; font-size: 15px; color: #8ad8df; }
+    .card p { margin: 4px 0; font-size: 14px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px; }
+    th, td { border: 1px solid #3c536d; padding: 10px 12px; text-align: left; }
+    th { background: #1a2c42; color: #8ad8df; }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .tag.exec { background: #1c4c3a; color: #9cf5c9; }
+    .tag.unexec { background: #4a3a1c; color: #ffd480; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">BYTE BACK · 12단계 탈환 작전실</div>
+    <h1>탈환 작전실 현황</h1>
+    <p>이 화면은 <code>/api/ops/summary</code>의 실제 API 응답만 읽어 표시합니다. 가상 메모 본문이나 비밀값은 표시하지 않으며, 미실행 항목을 임의로 통과 처리하지 않습니다. <a href="/">내 자료실로 돌아가기</a></p>
+
+    <section class="grid" id="summary-cards">
+      <div class="card"><h2>불러오는 중</h2><p>실제 API 응답을 확인하고 있습니다.</p></div>
+    </section>
+
+    <section class="card">
+      <h2>1~12단계 점검 표 (실행 · 미실행 구분)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>단계</th>
+            <th>점검 항목</th>
+            <th>기대 결과</th>
+            <th>실제 API 결과</th>
+            <th>요청 ID</th>
+            <th>확인 시각</th>
+            <th>상태</th>
+          </tr>
+        </thead>
+        <tbody id="checks-body">
+          <tr><td colspan="7">불러오는 중...</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card" style="margin-top: 16px;">
+      <h2>출처 구분</h2>
+      <p id="attribution-engine"></p>
+      <p id="attribution-student"></p>
+    </section>
+  </main>
+
+  <script type="module">
+    const cardsEl = document.querySelector('#summary-cards');
+    const bodyEl = document.querySelector('#checks-body');
+    const engineEl = document.querySelector('#attribution-engine');
+    const studentEl = document.querySelector('#attribution-student');
+
+    try {
+      const res = await fetch('/api/ops/summary', { cache: 'no-store' });
+      if (!res.ok) throw new Error(`요약 API 실패 (HTTP ${res.status})`);
+      const data = await res.json();
+
+      cardsEl.innerHTML = '';
+      const cards = [
+        { title: '판정기 규칙', lines: [`규칙: ${(data.decider?.ruleIds ?? []).join(', ')}`, `상태: ${data.decider?.status ?? '미확인'}`] },
+        { title: '탐지 사건', lines: [`규칙: ${data.detection?.rule ?? '-'}`, `정상: ${data.detection?.normalAction} / 폭주: ${data.detection?.burstAction}`] },
+        { title: '회수 상태', lines: [`상태: ${data.revocation?.status === 'not_executed' ? '미실행' : data.revocation?.status}`, data.revocation?.note ?? ''] },
+        { title: '복구 버전', lines: [`경로: POST ${data.recovery?.restoreRoute ?? '-'}`, `정책: ${data.recovery?.policyVersion ?? '-'}`] },
+        { title: '41종 공격 구분', lines: [`실행됨: ${data.attacks41?.executedInSummary ?? 0}건`, `미실행: ${data.attacks41?.unexecuted ?? 41}건 (총 41종)`] },
+      ];
+      for (const c of cards) {
+        const div = document.createElement('div');
+        div.className = 'card';
+        const h2 = document.createElement('h2');
+        h2.textContent = c.title;
+        div.append(h2);
+        for (const line of c.lines) {
+          const p = document.createElement('p');
+          p.textContent = line;
+          div.append(p);
+        }
+        cardsEl.append(div);
+      }
+
+      bodyEl.innerHTML = '';
+      for (const row of data.table ?? []) {
+        const tr = document.createElement('tr');
+        const cells = [
+          row.stage,
+          row.kind,
+          row.expected,
+          row.actual,
+          row.requestId ?? '-',
+          row.checkedAt ?? '-',
+        ];
+        for (const val of cells) {
+          const td = document.createElement('td');
+          td.textContent = String(val);
+          tr.append(td);
+        }
+        const statusTd = document.createElement('td');
+        const tag = document.createElement('span');
+        tag.className = `tag ${row.status === 'executed' ? 'exec' : 'unexec'}`;
+        tag.textContent = row.status === 'executed' ? '실행됨' : '미실행';
+        statusTd.append(tag);
+        tr.append(statusTd);
+        bodyEl.append(tr);
+      }
+
+      engineEl.textContent = `제공 엔진: ${data.attribution?.engine ?? 'ALEPH SDP 엔진 사용'}`;
+      studentEl.textContent = `학생 구현: ${(data.attribution?.studentWork ?? []).join(', ')}`;
+    } catch (err) {
+      cardsEl.innerHTML = '';
+      const div = document.createElement('div');
+      div.className = 'card';
+      div.textContent = err.message;
+      cardsEl.append(div);
+    }
+  </script>
+</body>
+</html>
