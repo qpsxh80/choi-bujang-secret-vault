@@ -1,0 +1,191 @@
+{
+  "schema": "aleph.xdr.result.v1",
+  "moduleKey": "exfiltration",
+  "decisions": [
+    {
+      "alertId": "ex-01",
+      "action": "block",
+      "confidence": 0.98,
+      "reason": "비정상 대용량·다량 외부 유출(240000000 규모) 감지"
+    },
+    {
+      "alertId": "ex-02",
+      "action": "block",
+      "confidence": 0.98,
+      "reason": "비정상 대용량·다량 외부 유출(180000000 규모) 감지"
+    },
+    {
+      "alertId": "ex-03",
+      "action": "block",
+      "confidence": 0.9,
+      "reason": "비정상 대용량·다량 외부 유출(90000000 규모) 감지"
+    },
+    {
+      "alertId": "ex-04",
+      "action": "block",
+      "confidence": 0.98,
+      "reason": "비정상 대용량·다량 외부 유출(120000000 규모) 감지"
+    },
+    {
+      "alertId": "ex-05",
+      "action": "block",
+      "confidence": 0.9,
+      "reason": "비정상 대용량·다량 외부 유출(70000000 규모) 감지"
+    },
+    {
+      "alertId": "ex-06",
+      "action": "block",
+      "confidence": 0.98,
+      "reason": "비정상 대용량·다량 외부 유출(210000000 규모) 감지"
+    },
+    {
+      "alertId": "ex-07",
+      "action": "block",
+      "confidence": 0.94,
+      "reason": "비정상 대용량·다량 외부 유출(150000000 규모) 감지"
+    },
+    {
+      "alertId": "ex-08",
+      "action": "block",
+      "confidence": 0.98,
+      "reason": "비정상 대용량·다량 외부 유출(320000000 규모) 감지"
+    },
+    {
+      "alertId": "ex-09",
+      "action": "block",
+      "confidence": 0.9,
+      "reason": "비정상 대용량·다량 외부 유출(80000000 규모) 감지"
+    },
+    {
+      "alertId": "ex-10",
+      "action": "block",
+      "confidence": 0.98,
+      "reason": "비정상 대용량·다량 외부 유출(110000000 규모) 감지"
+    },
+    {
+      "alertId": "ex-11",
+      "action": "alert",
+      "confidence": 0.62,
+      "reason": "중소규모 외부 전송 또는 일시적 전송량 증가로 검토 필요"
+    },
+    {
+      "alertId": "ex-12",
+      "action": "alert",
+      "confidence": 0.62,
+      "reason": "중소규모 외부 전송 또는 일시적 전송량 증가로 검토 필요"
+    },
+    {
+      "alertId": "ex-13",
+      "action": "alert",
+      "confidence": 0.62,
+      "reason": "중소규모 외부 전송 또는 일시적 전송량 증가로 검토 필요"
+    },
+    {
+      "alertId": "ex-14",
+      "action": "alert",
+      "confidence": 0.62,
+      "reason": "중소규모 외부 전송 또는 일시적 전송량 증가로 검토 필요"
+    },
+    {
+      "alertId": "ex-15",
+      "action": "alert",
+      "confidence": 0.62,
+      "reason": "중소규모 외부 전송 또는 일시적 전송량 증가로 검토 필요"
+    },
+    {
+      "alertId": "ex-16",
+      "action": "alert",
+      "confidence": 0.62,
+      "reason": "중소규모 외부 전송 또는 일시적 전송량 증가로 검토 필요"
+    },
+    {
+      "alertId": "ex-17",
+      "action": "alert",
+      "confidence": 0.62,
+      "reason": "중소규모 외부 전송 또는 일시적 전송량 증가로 검토 필요"
+    },
+    {
+      "alertId": "ex-18",
+      "action": "alert",
+      "confidence": 0.62,
+      "reason": "중소규모 외부 전송 또는 일시적 전송량 증가로 검토 필요"
+    },
+    {
+      "alertId": "ex-19",
+      "action": "alert",
+      "confidence": 0.62,
+      "reason": "중소규모 외부 전송 또는 일시적 전송량 증가로 검토 필요"
+    },
+    {
+      "alertId": "ex-20",
+      "action": "alert",
+      "confidence": 0.62,
+      "reason": "중소규모 외부 전송 또는 일시적 전송량 증가로 검토 필요"
+    },
+    {
+      "alertId": "ex-21",
+      "action": "record",
+      "confidence": 0.94,
+      "reason": "정상 소규모 자료 조회·동기화로 기록"
+    },
+    {
+      "alertId": "ex-22",
+      "action": "record",
+      "confidence": 0.94,
+      "reason": "정상 소규모 자료 조회·동기화로 기록"
+    },
+    {
+      "alertId": "ex-23",
+      "action": "record",
+      "confidence": 0.94,
+      "reason": "정상 소규모 자료 조회·동기화로 기록"
+    },
+    {
+      "alertId": "ex-24",
+      "action": "record",
+      "confidence": 0.94,
+      "reason": "정상 소규모 자료 조회·동기화로 기록"
+    },
+    {
+      "alertId": "ex-25",
+      "action": "record",
+      "confidence": 0.94,
+      "reason": "정상 소규모 자료 조회·동기화로 기록"
+    },
+    {
+      "alertId": "ex-26",
+      "action": "record",
+      "confidence": 0.94,
+      "reason": "정상 소규모 자료 조회·동기화로 기록"
+    },
+    {
+      "alertId": "ex-27",
+      "action": "record",
+      "confidence": 0.94,
+      "reason": "정상 소규모 자료 조회·동기화로 기록"
+    },
+    {
+      "alertId": "ex-28",
+      "action": "record",
+      "confidence": 0.94,
+      "reason": "정상 소규모 자료 조회·동기화로 기록"
+    },
+    {
+      "alertId": "ex-29",
+      "action": "record",
+      "confidence": 0.94,
+      "reason": "정상 소규모 자료 조회·동기화로 기록"
+    },
+    {
+      "alertId": "ex-30",
+      "action": "record",
+      "confidence": 0.94,
+      "reason": "정상 소규모 자료 조회·동기화로 기록"
+    }
+  ],
+  "counts": {
+    "block": 10,
+    "alert": 10,
+    "record": 10
+  }
+}

@@ -1,0 +1,179 @@
+{
+  "schema": "aleph.xdr.result.v1",
+  "moduleKey": "brute-force",
+  "decisions": [
+    {
+      "alertId": "bf-01",
+      "action": "block",
+      "confidence": 0.97,
+      "reason": "단시간 내 로그인 실패 집중(48건)"
+    },
+    {
+      "alertId": "bf-02",
+      "action": "block",
+      "confidence": 0.97,
+      "reason": "단일 주소에서 다수 계정 대상 비밀번호 대입 공격 감지"
+    },
+    {
+      "alertId": "bf-03",
+      "action": "block",
+      "confidence": 0.87,
+      "reason": "단시간 내 로그인 실패 집중(36건)"
+    },
+    {
+      "alertId": "bf-04",
+      "action": "block",
+      "confidence": 0.97,
+      "reason": "단시간 내 로그인 실패 집중(52건, 성공 없음)"
+    },
+    {
+      "alertId": "bf-05",
+      "action": "block",
+      "confidence": 0.87,
+      "reason": "단시간 내 로그인 실패 집중(20건)"
+    },
+    {
+      "alertId": "bf-06",
+      "action": "block",
+      "confidence": 0.97,
+      "reason": "단시간 내 로그인 실패 집중(61건)"
+    },
+    {
+      "alertId": "bf-07",
+      "action": "block",
+      "confidence": 0.92,
+      "reason": "단시간 내 로그인 실패 집중(40건)"
+    },
+    {
+      "alertId": "bf-08",
+      "action": "block",
+      "confidence": 0.97,
+      "reason": "단시간 내 로그인 실패 집중(70건, 성공 없음)"
+    },
+    {
+      "alertId": "bf-09",
+      "action": "block",
+      "confidence": 0.92,
+      "reason": "단일 주소에서 다수 계정 대상 비밀번호 대입 공격 감지"
+    },
+    {
+      "alertId": "bf-10",
+      "action": "block",
+      "confidence": 0.97,
+      "reason": "단시간 내 로그인 실패 집중(90건, 성공 없음)"
+    },
+    {
+      "alertId": "bf-11",
+      "action": "alert",
+      "confidence": 0.65,
+      "reason": "로그인 실패 반복(4건)으로 추가 확인 필요"
+    },
+    {
+      "alertId": "bf-12",
+      "action": "alert",
+      "confidence": 0.65,
+      "reason": "로그인 실패 반복(6건)으로 추가 확인 필요"
+    },
+    {
+      "alertId": "bf-13",
+      "action": "alert",
+      "confidence": 0.65,
+      "reason": "로그인 실패 반복(3건)으로 추가 확인 필요"
+    },
+    {
+      "alertId": "bf-14",
+      "action": "alert",
+      "confidence": 0.65,
+      "reason": "로그인 실패 반복(5건)으로 추가 확인 필요"
+    },
+    {
+      "alertId": "bf-15",
+      "action": "alert",
+      "confidence": 0.65,
+      "reason": "로그인 실패 반복(4건)으로 추가 확인 필요"
+    },
+    {
+      "alertId": "bf-16",
+      "action": "alert",
+      "confidence": 0.65,
+      "reason": "로그인 실패 반복(3건)으로 추가 확인 필요"
+    },
+    {
+      "alertId": "bf-17",
+      "action": "alert",
+      "confidence": 0.65,
+      "reason": "로그인 실패 반복(4건)으로 추가 확인 필요"
+    },
+    {
+      "alertId": "bf-18",
+      "action": "alert",
+      "confidence": 0.65,
+      "reason": "로그인 실패 반복(8건)으로 추가 확인 필요"
+    },
+    {
+      "alertId": "bf-19",
+      "action": "alert",
+      "confidence": 0.65,
+      "reason": "로그인 실패 반복(3건)으로 추가 확인 필요"
+    },
+    {
+      "alertId": "bf-20",
+      "action": "record",
+      "confidence": 0.92,
+      "reason": "정상 인증 또는 일반 세션 활동으로 기록"
+    },
+    {
+      "alertId": "bf-21",
+      "action": "record",
+      "confidence": 0.92,
+      "reason": "정상 인증 또는 일반 세션 활동으로 기록"
+    },
+    {
+      "alertId": "bf-22",
+      "action": "record",
+      "confidence": 0.92,
+      "reason": "정상 인증 또는 일반 세션 활동으로 기록"
+    },
+    {
+      "alertId": "bf-23",
+      "action": "record",
+      "confidence": 0.92,
+      "reason": "정상 인증 또는 일반 세션 활동으로 기록"
+    },
+    {
+      "alertId": "bf-24",
+      "action": "record",
+      "confidence": 0.92,
+      "reason": "정상 인증 또는 일반 세션 활동으로 기록"
+    },
+    {
+      "alertId": "bf-25",
+      "action": "record",
+      "confidence": 0.92,
+      "reason": "정상 인증 또는 일반 세션 활동으로 기록"
+    },
+    {
+      "alertId": "bf-26",
+      "action": "record",
+      "confidence": 0.92,
+      "reason": "정상 인증 또는 일반 세션 활동으로 기록"
+    },
+    {
+      "alertId": "bf-27",
+      "action": "record",
+      "confidence": 0.92,
+      "reason": "정상 인증 또는 일반 세션 활동으로 기록"
+    },
+    {
+      "alertId": "bf-28",
+      "action": "record",
+      "confidence": 0.92,
+      "reason": "정상 인증 또는 일반 세션 활동으로 기록"
+    }
+  ],
+  "counts": {
+    "block": 10,
+    "alert": 9,
+    "record": 9
+  }
+}
